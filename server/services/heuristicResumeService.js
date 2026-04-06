@@ -215,53 +215,89 @@ function educationBlocks(text) {
 /**
  * Builds the same JSON shape as the LLM improve endpoint using parsing + light rewrites.
  */
+
 export function improveResumeHeuristic(resumeText, jobDescriptionText) {
+
+  // Split resume into lines and trim spaces
   const lines = resumeText.split(/\r?\n/).map((l) => l.trim());
 
+  // Get frequency of words in job description
   const jdFreq = termFrequency(jobDescriptionText);
+
+  // Pick top important keywords from job description
   const jdTop = topJdTerms(jdFreq, 25);
+
+  // Convert resume to lowercase for easy matching
   const resumeLower = resumeText.toLowerCase();
+
+  // Find keywords that already exist in resume
   const inResume = jdTop.filter((t) => resumeLower.includes(t));
+
+  // Find missing important keywords (limit to 8)
   const missingTop = jdTop.filter((t) => !resumeLower.includes(t)).slice(0, 8);
 
+  // Extract skills from resume (comma separated)
   let skills = extractSkillsFromCommas(resumeText);
-  const merged = new Set([...skills.map((s) => s.trim()), ...inResume.map((t) => t.replace(/^\w/, (c) => c.toUpperCase()))]);
+
+  // Merge existing skills + matched keywords
+  const merged = new Set([
+    ...skills.map((s) => s.trim()),
+    ...inResume.map((t) => t.replace(/^\w/, (c) => c.toUpperCase())),
+  ]);
+
+  // Add some missing keywords as suggestions (max 4)
   for (const m of missingTop.slice(0, 4)) {
     merged.add(`${m.charAt(0).toUpperCase()}${m.slice(1)} (align with JD)`);
   }
+
+  // Final skills list (limit to 28 items)
   skills = [...merged].filter(Boolean).slice(0, 28);
 
+  // Extract summary (first part of resume)
   let summary = firstParagraphs(resumeText, 720);
+
+  // Add suggestion in summary for missing keywords
   if (missingTop.length) {
     const hint = missingTop
       .slice(0, 4)
       .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
       .join(', ');
+
     summary = `${summary} Role alignment (from posting): emphasize ${hint} where accurate to your background.`;
   }
 
+  // Extract bullet points from resume and improve wording
   const bullets = extractBullets(resumeText).map(polishBullet);
 
+  // Extract education details
   const education = educationBlocks(resumeText);
 
+  // Return structured improved resume
   return {
     contact: {
-      name: extractName(lines),
-      email: extractEmail(resumeText),
-      phone: extractPhone(resumeText),
-      location: '',
+      name: extractName(lines),        // Get name
+      email: extractEmail(resumeText), // Get email
+      phone: extractPhone(resumeText), // Get phone
+      location: '',                    // Empty for now
     },
-    summary,
-    skills,
+
+    summary,  // Improved summary
+
+    skills,   // Improved skills list
+
     experience: [
       {
         title: 'Professional experience',
         company: '',
         dates: '',
-        bullets: bullets.length ? bullets : [polishBullet('Contributed across responsibilities described in the résumé source text.')],
+        bullets: bullets.length
+          ? bullets
+          : [polishBullet('Contributed across responsibilities described in the résumé source text.')],
       },
     ],
-    education,
-    provider: 'heuristic',
+
+    education, // Extracted education
+
+    provider: 'heuristic', // Indicates rule-based method (not AI)
   };
 }
