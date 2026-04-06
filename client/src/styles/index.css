@@ -1,0 +1,19 @@
+/* Tailwind v4: single import wires all utilities */
+@import 'tailwindcss';
+
+/* App-wide base: smooth fonts + dark gradient backdrop for glass cards */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: radial-gradient(1200px 600px at 10% -10%, #312e81 0%, transparent 55%),
+    radial-gradient(900px 500px at 90% 10%, #0ea5e9 0%, transparent 50%),
+    linear-gradient(160deg, #0f172a 0%, #1e1b4b 45%, #0f172a 100%);
+  color: #e2e8f0;
+}
